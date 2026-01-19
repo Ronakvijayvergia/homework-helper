@@ -1,29 +1,40 @@
 import { View, Text, Pressable, Image, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Home, Share2, Camera, Download, ChevronDown, ChevronUp, CheckCircle2 } from 'lucide-react-native';
+import { Home, Share2, Camera, Download, ChevronDown, ChevronUp, CheckCircle2, ArrowLeft } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInUp, SlideInRight } from 'react-native-reanimated';
 import { useState } from 'react';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system';
 
 export default function ResultScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { imageUri, solvedImageUri } = useLocalSearchParams<{
+  const { imageUri, solvedImageUri, fromHistory } = useLocalSearchParams<{
     imageUri: string;
     solvedImageUri: string;
+    fromHistory?: string;
   }>();
   const [showOriginal, setShowOriginal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
+  const isFromHistory = fromHistory === 'true';
+
   // Use the solved image if available, otherwise fall back to original
   const displayImageUri = solvedImageUri ?? imageUri;
 
+  // Check if the image is a data URL (from history) or a file URI
+  const isDataUrl = displayImageUri?.startsWith('data:');
+
   const handleGoHome = () => {
     router.replace('/');
+  };
+
+  const handleGoBack = () => {
+    router.back();
   };
 
   const handleScanAnother = () => {
@@ -34,9 +45,21 @@ export default function ResultScreen() {
     if (!displayImageUri) return;
 
     try {
+      let uriToShare = displayImageUri;
+
+      // If it's a data URL, save it to a temp file first
+      if (isDataUrl) {
+        const base64Data = displayImageUri.replace(/^data:image\/\w+;base64,/, '');
+        const tempUri = `${FileSystem.cacheDirectory}share_temp_${Date.now()}.png`;
+        await FileSystem.writeAsStringAsync(tempUri, base64Data, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        uriToShare = tempUri;
+      }
+
       const isAvailable = await Sharing.isAvailableAsync();
       if (isAvailable) {
-        await Sharing.shareAsync(displayImageUri);
+        await Sharing.shareAsync(uriToShare);
       }
     } catch (error) {
       console.error('Share error:', error);
@@ -56,7 +79,19 @@ export default function ResultScreen() {
         return;
       }
 
-      await MediaLibrary.saveToLibraryAsync(displayImageUri);
+      let uriToSave = displayImageUri;
+
+      // If it's a data URL, save it to a temp file first
+      if (isDataUrl) {
+        const base64Data = displayImageUri.replace(/^data:image\/\w+;base64,/, '');
+        const tempUri = `${FileSystem.cacheDirectory}save_temp_${Date.now()}.png`;
+        await FileSystem.writeAsStringAsync(tempUri, base64Data, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        uriToSave = tempUri;
+      }
+
+      await MediaLibrary.saveToLibraryAsync(uriToSave);
       setSaveSuccess(true);
 
       // Reset success state after 2 seconds
@@ -84,10 +119,14 @@ export default function ResultScreen() {
           className="flex-row items-center justify-between px-5 py-4"
         >
           <Pressable
-            onPress={handleGoHome}
+            onPress={isFromHistory ? handleGoBack : handleGoHome}
             className="w-11 h-11 bg-white/20 rounded-xl items-center justify-center active:bg-white/30"
           >
-            <Home size={20} color="#ffffff" strokeWidth={2} />
+            {isFromHistory ? (
+              <ArrowLeft size={20} color="#ffffff" strokeWidth={2} />
+            ) : (
+              <Home size={20} color="#ffffff" strokeWidth={2} />
+            )}
           </Pressable>
           <View className="flex-row items-center">
             <CheckCircle2 size={20} color="#ffffff" strokeWidth={2} />

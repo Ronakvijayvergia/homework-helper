@@ -14,11 +14,12 @@ import Animated, {
   FadeIn,
   interpolate,
 } from 'react-native-reanimated';
-import { solveHomework } from '@/lib/solve-homework';
+import * as FileSystem from 'expo-file-system';
+import { api } from '@/lib/api';
 
 const LOADING_STEPS = [
+  { label: 'Uploading image...', icon: 'upload' },
   { label: 'Analyzing problem...', icon: 'analyze' },
-  { label: 'Understanding context...', icon: 'understand' },
   { label: 'Generating solution...', icon: 'generate' },
   { label: 'Writing answer...', icon: 'write' },
 ];
@@ -47,10 +48,34 @@ export default function ProcessingScreen() {
     try {
       console.log('Starting homework solving...', imageUri);
 
-      // Start the actual AI processing
-      const result = await solveHomework(imageUri);
+      // Read the image as base64
+      const imageBase64 = await FileSystem.readAsStringAsync(imageUri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
 
-      if (result.success && result.solvedImageUri) {
+      // Determine mime type from URI
+      const extension = imageUri.split('.').pop()?.toLowerCase();
+      let mimeType = 'image/jpeg';
+      if (extension === 'png') {
+        mimeType = 'image/png';
+      } else if (extension === 'webp') {
+        mimeType = 'image/webp';
+      }
+
+      // Call the backend API
+      const result = await api.solveHomework(imageBase64, mimeType);
+
+      if (result.status === 'completed' && result.solvedImageUrl) {
+        // Save the base64 image to a local file for display
+        const timestamp = Date.now();
+        const solvedImageUri = `${FileSystem.documentDirectory}solved_homework_${timestamp}.png`;
+
+        // Extract base64 data from data URL
+        const base64Data = result.solvedImageUrl.replace(/^data:image\/\w+;base64,/, '');
+        await FileSystem.writeAsStringAsync(solvedImageUri, base64Data, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+
         // Success - show completion and navigate
         setIsComplete(true);
         progressWidth.value = withTiming(100, { duration: 500 });
@@ -67,14 +92,15 @@ export default function ProcessingScreen() {
             pathname: '/result',
             params: {
               imageUri: imageUri,
-              solvedImageUri: result.solvedImageUri,
+              solvedImageUri: solvedImageUri,
+              homeworkId: result.id,
             },
           });
         }, 1200);
       } else {
         // Error occurred
-        console.error('Homework solving failed:', result.error);
-        setError(result.error ?? 'Failed to solve homework');
+        console.error('Homework solving failed:', result.errorMessage);
+        setError(result.errorMessage ?? 'Failed to solve homework');
       }
     } catch (err) {
       console.error('Processing error:', err);
