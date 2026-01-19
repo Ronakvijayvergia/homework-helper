@@ -1,7 +1,7 @@
 import { View, Text, Pressable, Image, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Home, Share2, Camera, Download, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Home, Share2, Camera, Download, ChevronDown, ChevronUp, CheckCircle2 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInUp, SlideInRight } from 'react-native-reanimated';
 import { useState } from 'react';
@@ -29,13 +29,13 @@ export default function ResultScreen() {
   };
 
   return (
-    <View className="flex-1 bg-slate-50">
+    <View className="flex-1 bg-[#0f1419]">
       {/* Header */}
       <LinearGradient
-        colors={['#4f46e5', '#6366f1']}
+        colors={['#10b981', '#059669']}
         style={{ paddingTop: insets.top }}
         start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+        end={{ x: 1, y: 0 }}
       >
         <Animated.View
           entering={FadeInDown.duration(400)}
@@ -43,14 +43,17 @@ export default function ResultScreen() {
         >
           <Pressable
             onPress={handleGoHome}
-            className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center active:bg-white/30"
+            className="w-11 h-11 bg-white/20 rounded-xl items-center justify-center active:bg-white/30"
           >
             <Home size={20} color="#ffffff" strokeWidth={2} />
           </Pressable>
-          <Text className="text-white text-lg font-semibold">Solution Ready</Text>
+          <View className="flex-row items-center">
+            <CheckCircle2 size={20} color="#ffffff" strokeWidth={2} />
+            <Text className="text-white text-lg font-semibold ml-2">Solution Ready</Text>
+          </View>
           <Pressable
             onPress={handleShare}
-            className="w-10 h-10 bg-white/20 rounded-xl items-center justify-center active:bg-white/30"
+            className="w-11 h-11 bg-white/20 rounded-xl items-center justify-center active:bg-white/30"
           >
             <Share2 size={20} color="#ffffff" strokeWidth={2} />
           </Pressable>
@@ -63,21 +66,21 @@ export default function ResultScreen() {
           entering={SlideInRight.delay(200).duration(500)}
           className="mx-5 mt-5"
         >
-          <View className="bg-white rounded-3xl overflow-hidden shadow-lg">
-            <View className="p-4 border-b border-slate-100">
+          <View className="bg-[#1a2634] rounded-3xl overflow-hidden border border-slate-700/30">
+            <View className="p-4 border-b border-slate-700/30">
               <View className="flex-row items-center justify-between">
                 <View>
-                  <Text className="text-lg font-semibold text-slate-800">Completed Homework</Text>
-                  <Text className="text-sm text-slate-500">With handwritten solution</Text>
+                  <Text className="text-lg font-semibold text-white">Completed Homework</Text>
+                  <Text className="text-sm text-slate-400">With handwritten solution</Text>
                 </View>
-                <View className="bg-emerald-100 px-3 py-1.5 rounded-full">
-                  <Text className="text-emerald-700 text-xs font-medium">Solved</Text>
+                <View className="bg-emerald-500/20 px-3 py-1.5 rounded-full border border-emerald-500/30">
+                  <Text className="text-emerald-400 text-xs font-medium">Solved</Text>
                 </View>
               </View>
             </View>
 
             {imageUri && (
-              <View className="aspect-[3/4]">
+              <View className="aspect-[3/4] bg-slate-900/50">
                 <Image
                   source={{ uri: imageUri }}
                   style={{ flex: 1 }}
@@ -90,17 +93,17 @@ export default function ResultScreen() {
             <View className="p-4 flex-row gap-3">
               <Pressable
                 onPress={handleSave}
-                className="flex-1 bg-slate-100 py-3.5 rounded-xl flex-row items-center justify-center active:bg-slate-200"
+                className="flex-1 bg-slate-700/60 py-3.5 rounded-xl flex-row items-center justify-center active:bg-slate-600"
               >
-                <Download size={18} color="#475569" strokeWidth={2} />
-                <Text className="text-slate-700 font-medium ml-2">Save</Text>
+                <Download size={18} color="#94a3b8" strokeWidth={2} />
+                <Text className="text-slate-300 font-medium ml-2">Save</Text>
               </Pressable>
               <Pressable
                 onPress={handleShare}
-                className="flex-1 bg-slate-100 py-3.5 rounded-xl flex-row items-center justify-center active:bg-slate-200"
+                className="flex-1 bg-slate-700/60 py-3.5 rounded-xl flex-row items-center justify-center active:bg-slate-600"
               >
-                <Share2 size={18} color="#475569" strokeWidth={2} />
-                <Text className="text-slate-700 font-medium ml-2">Share</Text>
+                <Share2 size={18} color="#94a3b8" strokeWidth={2} />
+                <Text className="text-slate-300 font-medium ml-2">Share</Text>
               </Pressable>
             </View>
           </View>
@@ -113,9 +116,9 @@ export default function ResultScreen() {
         >
           <Pressable
             onPress={() => setShowOriginal(!showOriginal)}
-            className="bg-white rounded-2xl p-4 flex-row items-center justify-between active:bg-slate-50"
+            className="bg-[#1a2634] rounded-2xl p-4 flex-row items-center justify-between active:bg-[#243447] border border-slate-700/30"
           >
-            <Text className="text-slate-700 font-medium">View Original Photo</Text>
+            <Text className="text-slate-300 font-medium">View Original Photo</Text>
             {showOriginal ? (
               <ChevronUp size={20} color="#64748b" strokeWidth={2} />
             ) : (
@@ -124,8 +127,8 @@ export default function ResultScreen() {
           </Pressable>
 
           {showOriginal && imageUri && (
-            <View className="mt-2 bg-white rounded-2xl overflow-hidden">
-              <View className="aspect-[3/4]">
+            <View className="mt-2 bg-[#1a2634] rounded-2xl overflow-hidden border border-slate-700/30">
+              <View className="aspect-[3/4] bg-slate-900/50">
                 <Image
                   source={{ uri: imageUri }}
                   style={{ flex: 1 }}
@@ -143,11 +146,22 @@ export default function ResultScreen() {
         >
           <Pressable
             onPress={handleScanAnother}
-            className="bg-indigo-600 py-5 rounded-2xl flex-row items-center justify-center active:bg-indigo-700"
-            style={{ shadowColor: '#4f46e5', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.25, shadowRadius: 16, elevation: 8 }}
+            className="rounded-2xl overflow-hidden active:opacity-90"
           >
-            <Camera size={22} color="#ffffff" strokeWidth={2} />
-            <Text className="text-white text-lg font-semibold ml-3">Scan Another Problem</Text>
+            <LinearGradient
+              colors={['#10b981', '#059669']}
+              style={{
+                paddingVertical: 18,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              <Camera size={22} color="#ffffff" strokeWidth={2} />
+              <Text className="text-white text-lg font-semibold ml-3">Scan Another Problem</Text>
+            </LinearGradient>
           </Pressable>
         </Animated.View>
       </ScrollView>
