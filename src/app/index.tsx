@@ -1,16 +1,22 @@
 import { View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Camera, BookOpen, Calculator, FlaskConical, PenTool } from 'lucide-react-native';
+import { Camera, BookOpen, Calculator, FlaskConical, PenTool, Crown } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInUp, FadeIn } from 'react-native-reanimated';
+import { useUsage } from '@/lib/use-usage';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { isPremium, remainingFreeUses, isLoading } = useUsage();
 
   const handleScanHomework = () => {
     router.push('/camera');
+  };
+
+  const handleUpgrade = () => {
+    router.push('/paywall');
   };
 
   return (
@@ -38,15 +44,34 @@ export default function HomeScreen() {
           {/* Header */}
           <Animated.View
             entering={FadeInDown.delay(100).duration(600)}
-            className="flex-row items-center gap-4 mb-10"
+            className="flex-row items-center justify-between mb-10"
           >
-            <View className="w-14 h-14 bg-emerald-500 rounded-2xl items-center justify-center">
-              <BookOpen size={26} color="#ffffff" strokeWidth={2} />
+            <View className="flex-row items-center gap-4">
+              <View className="w-14 h-14 bg-emerald-500 rounded-2xl items-center justify-center">
+                <BookOpen size={26} color="#ffffff" strokeWidth={2} />
+              </View>
+              <View>
+                <Text className="text-2xl font-bold text-white">Homework Helper</Text>
+                <Text className="text-sm text-slate-400">AI-powered learning assistant</Text>
+              </View>
             </View>
-            <View>
-              <Text className="text-2xl font-bold text-white">Homework Helper</Text>
-              <Text className="text-sm text-slate-400">AI-powered learning assistant</Text>
-            </View>
+
+            {/* Premium badge or upgrade button */}
+            {!isLoading && (
+              isPremium ? (
+                <View className="bg-amber-500/20 px-3 py-2 rounded-xl flex-row items-center border border-amber-500/30">
+                  <Crown size={14} color="#fbbf24" strokeWidth={2} />
+                  <Text className="text-amber-400 text-xs font-medium ml-1.5">Pro</Text>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={handleUpgrade}
+                  className="bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700/50 active:bg-slate-700"
+                >
+                  <Text className="text-slate-300 text-xs font-medium">{remainingFreeUses} free left</Text>
+                </Pressable>
+              )
+            )}
           </Animated.View>
 
           {/* Main Content */}

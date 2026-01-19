@@ -29,6 +29,7 @@ function RootLayoutNav({ colorScheme }: { colorScheme: 'light' | 'dark' | null |
         <Stack.Screen name="camera" />
         <Stack.Screen name="processing" options={{ gestureEnabled: false }} />
         <Stack.Screen name="result" />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

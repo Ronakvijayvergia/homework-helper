@@ -15,6 +15,7 @@ import Animated, {
   interpolate,
 } from 'react-native-reanimated';
 import { solveHomework } from '@/lib/solve-homework';
+import { useUsage } from '@/lib/use-usage';
 
 const LOADING_STEPS = [
   { label: 'Analyzing problem...', icon: 'analyze' },
@@ -31,6 +32,7 @@ export default function ProcessingScreen() {
   const [isComplete, setIsComplete] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasStartedRef = useRef(false);
+  const { canUseApp, isPremium, incrementUsage, isLoading: usageLoading, remainingFreeUses } = useUsage();
 
   // Animation values
   const pencilRotation = useSharedValue(0);
@@ -44,6 +46,12 @@ export default function ProcessingScreen() {
     if (!imageUri || hasStartedRef.current) return;
     hasStartedRef.current = true;
 
+    // Check if user can use the app (has premium or free uses left)
+    if (!canUseApp && !isPremium) {
+      router.replace('/paywall');
+      return;
+    }
+
     try {
       console.log('Starting homework solving...', imageUri);
 
@@ -51,6 +59,11 @@ export default function ProcessingScreen() {
       const result = await solveHomework(imageUri);
 
       if (result.success && result.solvedImageUri) {
+        // Increment usage count if not premium
+        if (!isPremium) {
+          await incrementUsage();
+        }
+
         // Success - show completion and navigate
         setIsComplete(true);
         progressWidth.value = withTiming(100, { duration: 500 });
@@ -135,13 +148,17 @@ export default function ProcessingScreen() {
       });
     }, 7500);
 
-    // Start AI processing
-    startProcessing();
-
     return () => {
       clearInterval(stepInterval);
     };
   }, []);
+
+  // Start processing once usage data is loaded
+  useEffect(() => {
+    if (!usageLoading) {
+      startProcessing();
+    }
+  }, [usageLoading, canUseApp, isPremium]);
 
   const handleRetry = () => {
     setError(null);
