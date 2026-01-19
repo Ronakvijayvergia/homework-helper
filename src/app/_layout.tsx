@@ -6,8 +6,6 @@ import { useColorScheme } from '@/lib/useColorScheme';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { AuthProvider, useAuth } from '@/lib/auth-context';
-import { View, ActivityIndicator } from 'react-native';
 import { useEffect } from 'react';
 
 export const unstable_settings = {
@@ -20,36 +18,17 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav({ colorScheme }: { colorScheme: 'light' | 'dark' | null | undefined }) {
-  const { isLoading, isAuthenticated } = useAuth();
-
   useEffect(() => {
-    if (!isLoading) {
-      SplashScreen.hideAsync();
-    }
-  }, [isLoading]);
-
-  if (isLoading) {
-    return (
-      <View className="flex-1 bg-[#0f1419] items-center justify-center">
-        <ActivityIndicator size="large" color="#10b981" />
-      </View>
-    );
-  }
+    SplashScreen.hideAsync();
+  }, []);
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack screenOptions={{ headerShown: false }}>
-        {!isAuthenticated ? (
-          <Stack.Screen name="auth" />
-        ) : (
-          <>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="camera" />
-            <Stack.Screen name="processing" options={{ gestureEnabled: false }} />
-            <Stack.Screen name="result" />
-            <Stack.Screen name="history" />
-          </>
-        )}
+        <Stack.Screen name="index" />
+        <Stack.Screen name="camera" />
+        <Stack.Screen name="processing" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="result" />
       </Stack>
     </ThemeProvider>
   );
@@ -62,10 +41,8 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <KeyboardProvider>
-          <AuthProvider>
-            <StatusBar style="light" />
-            <RootLayoutNav colorScheme={colorScheme} />
-          </AuthProvider>
+          <StatusBar style="light" />
+          <RootLayoutNav colorScheme={colorScheme} />
         </KeyboardProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>

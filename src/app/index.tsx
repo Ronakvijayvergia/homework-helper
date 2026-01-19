@@ -1,26 +1,16 @@
 import { View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Camera, BookOpen, Calculator, FlaskConical, PenTool, History, LogOut } from 'lucide-react-native';
+import { Camera, BookOpen, Calculator, FlaskConical, PenTool } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInUp, FadeIn } from 'react-native-reanimated';
-import { useAuth } from '@/lib/auth-context';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, logout } = useAuth();
 
   const handleScanHomework = () => {
     router.push('/camera');
-  };
-
-  const handleViewHistory = () => {
-    router.push('/history');
-  };
-
-  const handleLogout = async () => {
-    await logout();
   };
 
   return (
@@ -48,33 +38,14 @@ export default function HomeScreen() {
           {/* Header */}
           <Animated.View
             entering={FadeInDown.delay(100).duration(600)}
-            className="flex-row items-center justify-between mb-10"
+            className="flex-row items-center gap-4 mb-10"
           >
-            <View className="flex-row items-center gap-4">
-              <View className="w-14 h-14 bg-emerald-500 rounded-2xl items-center justify-center">
-                <BookOpen size={26} color="#ffffff" strokeWidth={2} />
-              </View>
-              <View>
-                <Text className="text-2xl font-bold text-white">Homework Helper</Text>
-                <Text className="text-sm text-slate-400">
-                  {user?.name ? `Hi, ${user.name}` : user?.email?.split('@')[0]}
-                </Text>
-              </View>
+            <View className="w-14 h-14 bg-emerald-500 rounded-2xl items-center justify-center">
+              <BookOpen size={26} color="#ffffff" strokeWidth={2} />
             </View>
-
-            <View className="flex-row gap-2">
-              <Pressable
-                onPress={handleViewHistory}
-                className="w-11 h-11 bg-slate-800/80 rounded-xl items-center justify-center active:bg-slate-700"
-              >
-                <History size={20} color="#10b981" strokeWidth={2} />
-              </Pressable>
-              <Pressable
-                onPress={handleLogout}
-                className="w-11 h-11 bg-slate-800/80 rounded-xl items-center justify-center active:bg-slate-700"
-              >
-                <LogOut size={20} color="#94a3b8" strokeWidth={2} />
-              </Pressable>
+            <View>
+              <Text className="text-2xl font-bold text-white">Homework Helper</Text>
+              <Text className="text-sm text-slate-400">AI-powered learning assistant</Text>
             </View>
           </Animated.View>
 
