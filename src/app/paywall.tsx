@@ -1,4 +1,4 @@
-import { View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { X, Crown, Check, Sparkles, Zap } from 'lucide-react-native';
@@ -158,21 +158,12 @@ export default function PaywallScreen() {
           entering={FadeInDown.delay(200).duration(600)}
           className="items-center mb-8"
         >
-          <View className="w-20 h-20 mb-5">
-            <LinearGradient
-              colors={['#fbbf24', '#f59e0b', '#d97706']}
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: 24,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-            >
-              <Crown size={40} color="#ffffff" strokeWidth={1.5} />
-            </LinearGradient>
+          <View className="mb-5">
+            <Image
+              source={require('../../public/icon-1768855829929.png')}
+              style={{ width: 120, height: 120 }}
+              resizeMode="contain"
+            />
           </View>
 
           <Text className="text-3xl font-bold text-white text-center mb-2">
