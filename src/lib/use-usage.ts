@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { hasEntitlement } from './revenuecatClient';
 
 const USAGE_KEY = 'homework_usage_count';
-const FREE_USES = 5;
+const FREE_USES = 1;
 
 interface UsageState {
   usageCount: number;

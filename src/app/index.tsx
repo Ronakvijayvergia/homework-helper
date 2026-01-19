@@ -68,7 +68,7 @@ export default function HomeScreen() {
                   onPress={handleUpgrade}
                   className="bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700/50 active:bg-slate-700"
                 >
-                  <Text className="text-slate-300 text-xs font-medium">{remainingFreeUses} free left</Text>
+                  <Text className="text-slate-300 text-xs font-medium">{remainingFreeUses === 1 ? '1 free try' : `${remainingFreeUses} free left`}</Text>
                 </Pressable>
               )
             )}

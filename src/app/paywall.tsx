@@ -170,7 +170,7 @@ export default function PaywallScreen() {
             Unlock Unlimited
           </Text>
           <Text className="text-base text-slate-400 text-center">
-            You've used all 5 free solves. Upgrade to continue helping your
+            You've used your free trial. Upgrade to continue helping your
             child succeed.
           </Text>
         </Animated.View>
