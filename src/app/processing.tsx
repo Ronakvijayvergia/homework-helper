@@ -1,8 +1,8 @@
-import { View, Text } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { PenTool, Sparkles, Check } from 'lucide-react-native';
+import { useEffect, useState, useRef } from 'react';
+import { PenTool, Sparkles, Check, AlertCircle, RotateCcw } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useSharedValue,
@@ -14,6 +14,7 @@ import Animated, {
   FadeIn,
   interpolate,
 } from 'react-native-reanimated';
+import { solveHomework } from '@/lib/solve-homework';
 
 const LOADING_STEPS = [
   { label: 'Analyzing problem...', icon: 'analyze' },
@@ -28,6 +29,8 @@ export default function ProcessingScreen() {
   const { imageUri } = useLocalSearchParams<{ imageUri: string }>();
   const [currentStep, setCurrentStep] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const hasStartedRef = useRef(false);
 
   // Animation values
   const pencilRotation = useSharedValue(0);
@@ -36,6 +39,48 @@ export default function ProcessingScreen() {
   const pulseScale = useSharedValue(1);
   const checkScale = useSharedValue(0);
   const ringRotation = useSharedValue(0);
+
+  const startProcessing = async () => {
+    if (!imageUri || hasStartedRef.current) return;
+    hasStartedRef.current = true;
+
+    try {
+      console.log('Starting homework solving...', imageUri);
+
+      // Start the actual AI processing
+      const result = await solveHomework(imageUri);
+
+      if (result.success && result.solvedImageUri) {
+        // Success - show completion and navigate
+        setIsComplete(true);
+        progressWidth.value = withTiming(100, { duration: 500 });
+        setCurrentStep(LOADING_STEPS.length - 1);
+
+        checkScale.value = withSequence(
+          withTiming(1.2, { duration: 200, easing: Easing.out(Easing.ease) }),
+          withTiming(1, { duration: 150 })
+        );
+
+        // Navigate to result after showing completion
+        setTimeout(() => {
+          router.replace({
+            pathname: '/result',
+            params: {
+              imageUri: imageUri,
+              solvedImageUri: result.solvedImageUri,
+            },
+          });
+        }, 1200);
+      } else {
+        // Error occurred
+        console.error('Homework solving failed:', result.error);
+        setError(result.error ?? 'Failed to solve homework');
+      }
+    } catch (err) {
+      console.error('Processing error:', err);
+      setError(err instanceof Error ? err.message : 'An unexpected error occurred');
+    }
+  };
 
   useEffect(() => {
     // Pencil writing animation
@@ -74,10 +119,10 @@ export default function ProcessingScreen() {
       false
     );
 
-    // Progress bar animation (10 seconds total)
-    progressWidth.value = withTiming(100, {
-      duration: 10000,
-      easing: Easing.linear,
+    // Animate progress bar slowly while processing
+    progressWidth.value = withTiming(80, {
+      duration: 30000,
+      easing: Easing.out(Easing.ease),
     });
 
     // Step progression
@@ -88,30 +133,31 @@ export default function ProcessingScreen() {
         }
         return prev;
       });
-    }, 2500);
+    }, 7500);
 
-    // Complete after 10 seconds
-    const completeTimeout = setTimeout(() => {
-      setIsComplete(true);
-      checkScale.value = withSequence(
-        withTiming(1.2, { duration: 200, easing: Easing.out(Easing.ease) }),
-        withTiming(1, { duration: 150 })
-      );
-
-      // Navigate to result after showing completion
-      setTimeout(() => {
-        router.replace({
-          pathname: '/result',
-          params: { imageUri: imageUri || '' },
-        });
-      }, 1200);
-    }, 10000);
+    // Start AI processing
+    startProcessing();
 
     return () => {
       clearInterval(stepInterval);
-      clearTimeout(completeTimeout);
     };
   }, []);
+
+  const handleRetry = () => {
+    setError(null);
+    hasStartedRef.current = false;
+    setCurrentStep(0);
+    progressWidth.value = 0;
+    progressWidth.value = withTiming(80, {
+      duration: 30000,
+      easing: Easing.out(Easing.ease),
+    });
+    startProcessing();
+  };
+
+  const handleGoBack = () => {
+    router.back();
+  };
 
   const pencilAnimatedStyle = useAnimatedStyle(() => ({
     transform: [
@@ -136,6 +182,62 @@ export default function ProcessingScreen() {
   const checkAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: checkScale.value }],
   }));
+
+  // Error state
+  if (error) {
+    return (
+      <View className="flex-1 bg-[#0f1419]">
+        <LinearGradient
+          colors={['#0f1419', '#1a2634', '#0f1419']}
+          style={{ flex: 1 }}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <View style={{ paddingTop: insets.top, flex: 1 }} className="items-center justify-center px-8">
+            <View className="w-24 h-24 bg-red-500/20 rounded-full items-center justify-center mb-6">
+              <AlertCircle size={48} color="#ef4444" strokeWidth={1.5} />
+            </View>
+
+            <Text className="text-2xl font-bold text-white text-center mb-3">
+              Something Went Wrong
+            </Text>
+            <Text className="text-base text-slate-400 text-center mb-8 leading-6">
+              {error}
+            </Text>
+
+            <View className="w-full gap-3">
+              <Pressable
+                onPress={handleRetry}
+                className="rounded-2xl overflow-hidden active:opacity-90"
+              >
+                <LinearGradient
+                  colors={['#10b981', '#059669']}
+                  style={{
+                    paddingVertical: 16,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                >
+                  <RotateCcw size={20} color="#ffffff" strokeWidth={2} />
+                  <Text className="text-white font-semibold ml-2">Try Again</Text>
+                </LinearGradient>
+              </Pressable>
+
+              <Pressable
+                onPress={handleGoBack}
+                className="bg-slate-700/60 py-4 rounded-2xl items-center active:bg-slate-600"
+              >
+                <Text className="text-slate-300 font-semibold">Take New Photo</Text>
+              </Pressable>
+            </View>
+          </View>
+        </LinearGradient>
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-[#0f1419]">
@@ -283,9 +385,9 @@ export default function ProcessingScreen() {
                   <Sparkles size={22} color="#10b981" strokeWidth={2} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-sm font-medium text-white">Did you know?</Text>
+                  <Text className="text-sm font-medium text-white">Please wait</Text>
                   <Text className="text-xs text-slate-400 mt-0.5">
-                    AI writes solutions in natural handwriting style
+                    AI is solving your homework (~30 seconds)
                   </Text>
                 </View>
               </View>

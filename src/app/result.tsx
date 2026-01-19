@@ -5,12 +5,22 @@ import { Home, Share2, Camera, Download, ChevronDown, ChevronUp, CheckCircle2 } 
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInUp, SlideInRight } from 'react-native-reanimated';
 import { useState } from 'react';
+import * as MediaLibrary from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
 
 export default function ResultScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { imageUri } = useLocalSearchParams<{ imageUri: string }>();
+  const { imageUri, solvedImageUri } = useLocalSearchParams<{
+    imageUri: string;
+    solvedImageUri: string;
+  }>();
   const [showOriginal, setShowOriginal] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // Use the solved image if available, otherwise fall back to original
+  const displayImageUri = solvedImageUri ?? imageUri;
 
   const handleGoHome = () => {
     router.replace('/');
@@ -20,12 +30,44 @@ export default function ResultScreen() {
     router.replace('/camera');
   };
 
-  const handleShare = () => {
-    // Share functionality will be added later
+  const handleShare = async () => {
+    if (!displayImageUri) return;
+
+    try {
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (isAvailable) {
+        await Sharing.shareAsync(displayImageUri);
+      }
+    } catch (error) {
+      console.error('Share error:', error);
+    }
   };
 
-  const handleSave = () => {
-    // Save to gallery functionality will be added later
+  const handleSave = async () => {
+    if (!displayImageUri || isSaving) return;
+
+    try {
+      setIsSaving(true);
+
+      const { status } = await MediaLibrary.requestPermissionsAsync();
+      if (status !== 'granted') {
+        console.error('Media library permission not granted');
+        setIsSaving(false);
+        return;
+      }
+
+      await MediaLibrary.saveToLibraryAsync(displayImageUri);
+      setSaveSuccess(true);
+
+      // Reset success state after 2 seconds
+      setTimeout(() => {
+        setSaveSuccess(false);
+      }, 2000);
+    } catch (error) {
+      console.error('Save error:', error);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -79,10 +121,10 @@ export default function ResultScreen() {
               </View>
             </View>
 
-            {imageUri && (
+            {displayImageUri && (
               <View className="aspect-[3/4] bg-slate-900/50">
                 <Image
-                  source={{ uri: imageUri }}
+                  source={{ uri: displayImageUri }}
                   style={{ flex: 1 }}
                   resizeMode="contain"
                 />
@@ -93,10 +135,22 @@ export default function ResultScreen() {
             <View className="p-4 flex-row gap-3">
               <Pressable
                 onPress={handleSave}
+                disabled={isSaving}
                 className="flex-1 bg-slate-700/60 py-3.5 rounded-xl flex-row items-center justify-center active:bg-slate-600"
               >
-                <Download size={18} color="#94a3b8" strokeWidth={2} />
-                <Text className="text-slate-300 font-medium ml-2">Save</Text>
+                {saveSuccess ? (
+                  <>
+                    <CheckCircle2 size={18} color="#10b981" strokeWidth={2} />
+                    <Text className="text-emerald-400 font-medium ml-2">Saved!</Text>
+                  </>
+                ) : (
+                  <>
+                    <Download size={18} color="#94a3b8" strokeWidth={2} />
+                    <Text className="text-slate-300 font-medium ml-2">
+                      {isSaving ? 'Saving...' : 'Save'}
+                    </Text>
+                  </>
+                )}
               </Pressable>
               <Pressable
                 onPress={handleShare}
@@ -110,34 +164,36 @@ export default function ResultScreen() {
         </Animated.View>
 
         {/* Original Image Toggle */}
-        <Animated.View
-          entering={FadeInUp.delay(400).duration(400)}
-          className="mx-5 mt-4"
-        >
-          <Pressable
-            onPress={() => setShowOriginal(!showOriginal)}
-            className="bg-[#1a2634] rounded-2xl p-4 flex-row items-center justify-between active:bg-[#243447] border border-slate-700/30"
+        {imageUri && solvedImageUri && (
+          <Animated.View
+            entering={FadeInUp.delay(400).duration(400)}
+            className="mx-5 mt-4"
           >
-            <Text className="text-slate-300 font-medium">View Original Photo</Text>
-            {showOriginal ? (
-              <ChevronUp size={20} color="#64748b" strokeWidth={2} />
-            ) : (
-              <ChevronDown size={20} color="#64748b" strokeWidth={2} />
-            )}
-          </Pressable>
+            <Pressable
+              onPress={() => setShowOriginal(!showOriginal)}
+              className="bg-[#1a2634] rounded-2xl p-4 flex-row items-center justify-between active:bg-[#243447] border border-slate-700/30"
+            >
+              <Text className="text-slate-300 font-medium">View Original Photo</Text>
+              {showOriginal ? (
+                <ChevronUp size={20} color="#64748b" strokeWidth={2} />
+              ) : (
+                <ChevronDown size={20} color="#64748b" strokeWidth={2} />
+              )}
+            </Pressable>
 
-          {showOriginal && imageUri && (
-            <View className="mt-2 bg-[#1a2634] rounded-2xl overflow-hidden border border-slate-700/30">
-              <View className="aspect-[3/4] bg-slate-900/50">
-                <Image
-                  source={{ uri: imageUri }}
-                  style={{ flex: 1 }}
-                  resizeMode="contain"
-                />
+            {showOriginal && (
+              <View className="mt-2 bg-[#1a2634] rounded-2xl overflow-hidden border border-slate-700/30">
+                <View className="aspect-[3/4] bg-slate-900/50">
+                  <Image
+                    source={{ uri: imageUri }}
+                    style={{ flex: 1 }}
+                    resizeMode="contain"
+                  />
+                </View>
               </View>
-            </View>
-          )}
-        </Animated.View>
+            )}
+          </Animated.View>
+        )}
 
         {/* Scan Another Button */}
         <Animated.View
