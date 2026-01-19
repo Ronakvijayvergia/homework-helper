@@ -1,6 +1,5 @@
 import { View, Text, TextInput, Pressable, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { BookOpen, User, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,7 +9,6 @@ import { useAuth } from '@/lib/use-auth';
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
   const { signUp, signIn } = useAuth();
 
   const [isSignUp, setIsSignUp] = useState(true);
@@ -67,7 +65,7 @@ export default function AuthScreen() {
 
       if (result.success) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        router.replace('/');
+        // Navigation is handled by the layout based on auth state
       } else {
         setError(result.error ?? 'Something went wrong');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
