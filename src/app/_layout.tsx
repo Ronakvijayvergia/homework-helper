@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useEffect } from 'react';
-import { useAuth } from '@/lib/use-auth';
+import { useAuth, AuthProvider } from '@/lib/use-auth';
 
 export const unstable_settings = {
   initialRouteName: 'auth',
@@ -64,8 +64,10 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <KeyboardProvider>
-          <StatusBar style="light" />
-          <RootLayoutNav colorScheme={colorScheme} />
+          <AuthProvider>
+            <StatusBar style="light" />
+            <RootLayoutNav colorScheme={colorScheme} />
+          </AuthProvider>
         </KeyboardProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>

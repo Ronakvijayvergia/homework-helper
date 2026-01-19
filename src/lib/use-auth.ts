@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 const AUTH_KEY = 'homework_helper_user';
 
@@ -14,7 +14,15 @@ interface AuthState {
   isAuthenticated: boolean;
 }
 
-export function useAuth() {
+interface AuthContextType extends AuthState {
+  signUp: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signIn: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({
     user: null,
     isLoading: true,
@@ -50,13 +58,11 @@ export function useAuth() {
 
   const signUp = useCallback(async (username: string, password: string) => {
     try {
-      // Store user locally (password is hashed for basic security)
       const user: User = {
         username,
         createdAt: new Date().toISOString(),
       };
 
-      // Store credentials
       await AsyncStorage.setItem(AUTH_KEY, JSON.stringify(user));
       await AsyncStorage.setItem(`${AUTH_KEY}_password`, password);
 
@@ -124,11 +130,20 @@ export function useAuth() {
     checkAuth();
   }, [checkAuth]);
 
-  return {
+  const value: AuthContextType = {
     ...state,
     signUp,
     signIn,
     signOut,
-    checkAuth,
   };
+
+  return React.createElement(AuthContext.Provider, { value }, children);
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
 }
